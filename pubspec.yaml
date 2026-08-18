@@ -10,8 +10,24 @@ dependencies:
   flutter:
     sdk: flutter
   audioplayers: ^6.1.0
-  shared_preferences: ^2.3.3
-  webview_flutter: ^4.10.0
+  shared_preferences: ^2.5.5
+
+  # ── Relay (gray) flow stack ──
+  # ⚠️ Do NOT downgrade the attribution/Firebase stack — see
+  # .cursor/rules/gray_part_pitfalls.md §19. Do NOT upgrade file_picker
+  # beyond 8.x (not used here — native chooser over MethodChannel).
+  webview_flutter: ^4.14.0
+  webview_flutter_android: ^4.13.0
+  connectivity_plus: ^7.1.1
+  appsflyer_sdk: ^6.18.0
+  firebase_core: ^4.11.0
+  firebase_messaging: ^16.4.0
+  firebase_app_check: ^0.4.5
+  flutter_local_notifications: ^22.0.1
+  flutter_secure_storage: ^10.3.1
+  device_info_plus: 11.4.0
+  http: ^1.6.0
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -27,6 +43,7 @@ flutter:
     - assets/art/
     - assets/ui/
     - assets/audio/
+    - assets/winter_relay_pack/
 
   fonts:
     - family: Baloo

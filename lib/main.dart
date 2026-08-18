@@ -1,16 +1,53 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'boot/boot_screen.dart';
 import 'core/app_text.dart';
 import 'core/orientation_service.dart';
 import 'core/palette.dart';
 import 'game/game_controller.dart';
-import 'screens/loading_screen.dart';
+import 'relay/relay_coordinator.dart';
+import 'relay/wire/alert_channel.dart';
+import 'relay/wire/attribution_pulse.dart';
+import 'relay/wire/beacon_keystore.dart';
+import 'relay/wire/device_signature.dart';
+import 'relay/wire/pulse_probe.dart';
+import 'relay/wire/verdict_call.dart';
 
-void main() async {
+// ============================================================
+// main.dart — bootstrap wiring
+// ============================================================
+// Order of operations (do NOT reorder without reading the docs):
+//   1. WidgetsFlutterBinding — required before any plugin call.
+//   2. Firebase + AppCheck   — wrapped in try/catch. The app compiles
+//      and runs without google-services.json; failures here must NEVER
+//      block startup (the coordinator falls back to the native game).
+//   3. Orientations + status-bar chrome — the boot screen renders in
+//      both orientations; the game locks to portrait once it loads.
+//   4. DeviceSignature.prime — builds the forged User-Agent used by
+//      both the HTTP client (RelayAgent) and the WebView.
+//   5. BeaconKeystore.prime  — reads SharedPreferences into memory so
+//      the coordinator's route decision is synchronous.
+//   6. Assemble the pipeline and mount the app.
+// ============================================================
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // The loading screen supports both orientations; the game locks to portrait
-  // once loading completes.
+
+  try {
+    await Firebase.initializeApp();
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+    );
+  } catch (_) {}
+
+  // The loading screen supports both orientations; the game locks to
+  // portrait once loading completes.
   await OrientationService.allowAll();
   await OrientationService.immersive();
   SystemChrome.setSystemUIOverlayStyle(
@@ -20,11 +57,43 @@ void main() async {
       statusBarIconBrightness: Brightness.light,
     ),
   );
-  runApp(const WinterTreasureQuestApp());
+
+  await DeviceSignature.prime();
+
+  final BeaconKeystore keystore = BeaconKeystore();
+  await keystore.prime();
+
+  final PulseProbe probe = PulseProbe();
+  final AttributionPulse pulse = AttributionPulse();
+  final VerdictCall verdict = VerdictCall(keystore);
+  final AlertChannel alerts = AlertChannel(keystore);
+
+  final RelayCoordinator coordinator = RelayCoordinator(
+    keystore: keystore,
+    probe: probe,
+    pulse: pulse,
+    verdict: verdict,
+    alerts: alerts,
+  );
+
+  runApp(WinterTreasureQuestApp(
+    coordinator: coordinator,
+    keystore: keystore,
+    alerts: alerts,
+  ));
 }
 
 class WinterTreasureQuestApp extends StatefulWidget {
-  const WinterTreasureQuestApp({super.key});
+  const WinterTreasureQuestApp({
+    super.key,
+    required this.coordinator,
+    required this.keystore,
+    required this.alerts,
+  });
+
+  final RelayCoordinator coordinator;
+  final BeaconKeystore keystore;
+  final AlertChannel alerts;
 
   @override
   State<WinterTreasureQuestApp> createState() => _WinterTreasureQuestAppState();
@@ -64,7 +133,11 @@ class _WinterTreasureQuestAppState extends State<WinterTreasureQuestApp> {
         game: _game,
         child: MediaQuery.withNoTextScaling(child: child!),
       ),
-      home: const LoadingScreen(),
+      home: BootScreen(
+        coordinator: widget.coordinator,
+        keystore: widget.keystore,
+        alerts: widget.alerts,
+      ),
     );
   }
 }

@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-08-18T20:34:29.463136",
+  "displayName": "Winter Treasure Quest",
+  "applicationId": "com.wintertreasurequest.treasurequestgame",
+  "packageSlug": "winter_treasure_quest",
+  "configEndpointUrl": "https://wintertreasurequest.store/config.php",
+  "privacyUrl": "https://wintertreasurequest.store/privacy.html",
+  "codecFamily": "fnv_lcg",
+  "codecStreamLen": 19,
+  "chromeVersion": "149.0.7683.117",
+  "keyPrefix": "wq7_",
+  "channelId": "wtq_updates",
+  "timings": {
+    "permissionSnoozeSeconds": 313200,
+    "organicRescueDelay": 9,
+    "verdictTimeoutSeconds": 15,
+    "firstInstallAwaitSeconds": 32,
+    "returningInstallAwaitSeconds": 7,
+    "deepLinkAwaitSeconds": 5,
+    "reachProbeTimeoutSeconds": 7,
+    "reachDropDebounceMs": 940,
+    "redirectLoopRetries": 3,
+    "cachedUrlLifetimeSeconds": 604800
+  }
+}

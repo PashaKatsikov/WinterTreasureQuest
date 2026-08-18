@@ -51,3 +51,7 @@ app.*.map.json
 
 # Local release build outputs
 /release_output/
+
+# Relay-flow secrets — NEVER commit real values
+android/app/google-services.json
+tool/forge/recipe.json
