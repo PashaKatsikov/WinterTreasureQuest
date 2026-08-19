@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
 import '../core/app_text.dart';
@@ -43,11 +44,24 @@ class _WinBannerState extends State<WinBanner> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 2400),
   )..repeat();
 
+  late final ConfettiController _confetti = ConfettiController(
+    duration: Duration(milliseconds: switch (widget.tier) {
+      WinTier.epic => 2200,
+      WinTier.mega => 1600,
+      _ => 900,
+    }),
+  );
+
   @override
   void initState() {
     super.initState();
     _intro.forward();
     _count.forward();
+    if (widget.tier == WinTier.big ||
+        widget.tier == WinTier.mega ||
+        widget.tier == WinTier.epic) {
+      _confetti.play();
+    }
   }
 
   @override
@@ -55,6 +69,7 @@ class _WinBannerState extends State<WinBanner> with TickerProviderStateMixin {
     _intro.dispose();
     _count.dispose();
     _idle.dispose();
+    _confetti.dispose();
     super.dispose();
   }
 
@@ -94,6 +109,27 @@ class _WinBannerState extends State<WinBanner> with TickerProviderStateMixin {
                   intensity: widget.tier == WinTier.epic ? 1.0 : 0.7,
                 ),
                 size: Size.infinite,
+              ),
+            ),
+            Align(
+              alignment: Alignment.topCenter,
+              child: ConfettiWidget(
+                confettiController: _confetti,
+                blastDirection: pi / 2,
+                blastDirectionality: BlastDirectionality.explosive,
+                emissionFrequency: widget.tier == WinTier.epic ? 0.045 : 0.028,
+                numberOfParticles: widget.tier == WinTier.epic ? 24 : 14,
+                maxBlastForce: widget.tier == WinTier.epic ? 32 : 22,
+                minBlastForce: 8,
+                gravity: 0.28,
+                shouldLoop: false,
+                colors: const <Color>[
+                  Color(0xFFFFD75E),
+                  Color(0xFFFF7A3D),
+                  Color(0xFF6EE1FF),
+                  Color(0xFFFFF6D6),
+                  Color(0xFFB0142A),
+                ],
               ),
             ),
             AnimatedBuilder(

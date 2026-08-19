@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'config/relay_config.dart';
 import 'core/landing.dart';
-import 'wire/alert_channel.dart';
+import '../notifications/push_bridge.dart';
 import 'wire/attribution_pulse.dart';
 import 'wire/beacon_keystore.dart';
 import 'wire/inline_beacon.dart';
@@ -21,24 +21,24 @@ import 'wire/verdict_call.dart';
 // The decision pipeline branches on the persisted [RouteMemory]:
 //
 //   undecided (first launch)
-//     ├─ no adapter        → OfflineLanding(returnsToGame: false)
-//     ├─ DNS probe fails   → OfflineLanding(returnsToGame: false)
-//     ├─ verdict approved  → save portal → PortalLanding(url)
-//     └─ verdict rejected  → save native → GameLanding
+//     ├─ no adapter / no DNS → OfflineLanding   (immediately)
+//     ├─ verdict approved    → save portal → PortalLanding(url)
+//     └─ verdict rejected    → save native → GameLanding
 //
-//   portal (was in the WebView)
-//     ├─ no adapter        → OfflineLanding(returnsToGame: false)
-//     ├─ cold-tap URL      → PortalLanding(url, coldTap: true)
-//     ├─ fresh cached URL  → PortalLanding(cachedUrl)
-//     ├─ verdict approved  → PortalLanding(freshUrl)
+//   portal (was in the WebView — gray / non-organic)
+//     ├─ no adapter / no DNS → OfflineLanding   (immediately;
+//     │                        never skip this via a cached URL)
+//     ├─ cold-tap URL        → PortalLanding(url, coldTap: true)
+//     ├─ fresh cached URL    → PortalLanding(cachedUrl)
+//     ├─ verdict approved    → PortalLanding(freshUrl)
 //     ├─ verdict rejected but cache exists
-//     │                    → PortalLanding(cachedUrl)  (last-known-good)
-//     └─ otherwise         → OfflineLanding(returnsToGame: false)
+//     │                      → PortalLanding(cachedUrl)
+//     └─ otherwise           → OfflineLanding
 //
-//   native (was in the game)
-//     ├─ no adapter        → GameLanding                (never blocks)
-//     ├─ verdict approved  → save portal → PortalLanding(url)
-//     └─ verdict rejected  → GameLanding
+//   native (was in the game — organic)
+//     ├─ no adapter / no DNS → GameLanding      (never nowifi)
+//     ├─ verdict approved    → save portal → PortalLanding(url)
+//     └─ verdict rejected    → GameLanding
 //
 // Concurrent boots are de-duplicated — the coordinator caches the
 // in-flight future so two synchronous `decide()` calls (e.g. the
@@ -77,7 +77,33 @@ class RelayCoordinator {
 
     alerts.onTokenChanged = _refreshOnTokenChange;
 
-    // Cold-boot push tap always wins.
+    final RouteMemory route = keystore.route;
+
+    // Organic (white game) users never need a network on subsequent
+    // launches and must never see the no-wifi screen.
+    if (route == RouteMemory.native) {
+      return _decideReturningGame(onProgress);
+    }
+
+    // First launch + gray (portal) users: no network → no-wifi
+    // immediately, before any loading-bar fill or attribution wait.
+    if (!await probe.hasAdapter() || !await probe.canDialOut()) {
+      return const OfflineLanding(returnsToGame: false);
+    }
+
+    // ── Cold-boot push tap: correctness contract ────────────────
+    // A URL previously stashed by an earlier session and never
+    // consumed (e.g. the app was killed before boot() finished) must
+    // NOT hijack THIS launch. So we (1) purge any stale pending URL,
+    // (2) boot the alert channel — which awaits getInitialMessage()
+    // and, if the launch intent carried a fresh notification, stashes
+    // THIS session's URL, (3) consume whatever `alerts.boot()` just
+    // wrote. This guarantees the routed URL always matches the
+    // notification the user just tapped, never the previous one.
+    await keystore.stashPendingUrl(null);
+    try {
+      await alerts.boot();
+    } catch (_) {}
     final String? coldTapUrl = await InlineBeacon.consume(keystore);
     if (coldTapUrl != null && coldTapUrl.isNotEmpty) {
       await keystore.saveRoute(RouteMemory.portal);
@@ -87,7 +113,7 @@ class RelayCoordinator {
     }
 
     onProgress(0.15);
-    return switch (keystore.route) {
+    return switch (route) {
       RouteMemory.undecided => _decideFirstLaunch(onProgress),
       RouteMemory.portal => _decideReturningPortal(onProgress),
       RouteMemory.native => _decideReturningGame(onProgress),
@@ -95,16 +121,10 @@ class RelayCoordinator {
   }
 
   Future<Landing> _decideFirstLaunch(void Function(double) onProgress) async {
-    if (!await probe.hasAdapter()) {
-      return const OfflineLanding(returnsToGame: false);
-    }
     onProgress(0.3);
     try {
       await alerts.boot();
     } catch (_) {}
-    if (!await probe.canDialOut()) {
-      return const OfflineLanding(returnsToGame: false);
-    }
     onProgress(0.5);
     await pulse.start();
     await pulse.awaitSignals(
@@ -124,9 +144,6 @@ class RelayCoordinator {
   Future<Landing> _decideReturningPortal(
     void Function(double) onProgress,
   ) async {
-    if (!await probe.hasAdapter()) {
-      return const OfflineLanding(returnsToGame: false);
-    }
     final String? pending = await keystore.consumePendingUrl();
     if (pending != null && pending.isNotEmpty) {
       onProgress(1);
@@ -142,12 +159,6 @@ class RelayCoordinator {
       alerts.boot(),
       pulse.start(),
     ]);
-    if (!await probe.canDialOut()) {
-      if (cached != null) {
-        return PortalLanding(cached);
-      }
-      return const OfflineLanding(returnsToGame: false);
-    }
     onProgress(0.6);
     await pulse.awaitSignals(
       installSeconds: RelayConfig.returningInstallAwaitSeconds,
@@ -162,7 +173,9 @@ class RelayCoordinator {
   Future<Landing> _decideReturningGame(
     void Function(double) onProgress,
   ) async {
-    if (!await probe.hasAdapter()) {
+    // White-game users play offline. Only refresh the verdict when
+    // a network is actually available — never route them to nowifi.
+    if (!await probe.hasAdapter() || !await probe.canDialOut()) {
       onProgress(1);
       return const GameLanding();
     }
@@ -170,10 +183,6 @@ class RelayCoordinator {
       alerts.boot(),
       pulse.start(),
     ]);
-    if (!await probe.canDialOut()) {
-      onProgress(1);
-      return const GameLanding();
-    }
     onProgress(0.55);
     await pulse.awaitSignals(
       installSeconds: RelayConfig.returningInstallAwaitSeconds,

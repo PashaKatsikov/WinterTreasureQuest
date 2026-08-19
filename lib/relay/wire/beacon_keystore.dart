@@ -31,6 +31,7 @@ class BeaconKeystore {
   static const String _kPermSnoozeUntil = '${_keyPrefix}perm_until';
   static const String _kPermGranted = '${_keyPrefix}perm_ok';
   static const String _kPermOsDenied = '${_keyPrefix}perm_os_no';
+  static const String _kPromoDismissed = '${_keyPrefix}perm_done';
   static const String _kPendingUrl = '${_keyPrefix}pending';
 
   late final SharedPreferences _prefs;
@@ -84,12 +85,22 @@ class BeaconKeystore {
   Future<void> writePermissionSnoozeUntil(int unixSeconds) =>
       _prefs.setInt(_kPermSnoozeUntil, unixSeconds);
 
+  /// Once true, the permission promo is retired forever — set when
+  /// the user taps Accept, regardless of what they later choose in the
+  /// system dialog. Skip only writes the snooze timer.
+  bool get promoDismissedForever => _prefs.getBool(_kPromoDismissed) ?? false;
+
+  Future<void> markPromoDismissedForever() =>
+      _prefs.setBool(_kPromoDismissed, true);
+
   /// Should the permission-invite stage appear before the WebView?
   ///
-  /// Never asks again once the OS has denied (Android permanently
-  /// suppresses the prompt after one denial on API 33+), never asks
-  /// again once granted, otherwise gated on the snooze window.
+  /// Never asks again once the user has tapped Accept (regardless of
+  /// their choice in the system dialog), once the OS has permanently
+  /// blocked the prompt, or once already granted. Otherwise gated on
+  /// the snooze window written by Skip.
   bool get shouldInvitePermission {
+    if (promoDismissedForever) return false;
     if (permissionGranted) return false;
     if (permissionBlockedByOs) return false;
     final int? until = _prefs.getInt(_kPermSnoozeUntil);

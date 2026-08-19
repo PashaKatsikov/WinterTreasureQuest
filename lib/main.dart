@@ -10,7 +10,7 @@ import 'core/orientation_service.dart';
 import 'core/palette.dart';
 import 'game/game_controller.dart';
 import 'relay/relay_coordinator.dart';
-import 'relay/wire/alert_channel.dart';
+import 'notifications/push_bridge.dart';
 import 'relay/wire/attribution_pulse.dart';
 import 'relay/wire/beacon_keystore.dart';
 import 'relay/wire/device_signature.dart';
@@ -99,13 +99,43 @@ class WinterTreasureQuestApp extends StatefulWidget {
   State<WinterTreasureQuestApp> createState() => _WinterTreasureQuestAppState();
 }
 
-class _WinterTreasureQuestAppState extends State<WinterTreasureQuestApp> {
+class _WinterTreasureQuestAppState extends State<WinterTreasureQuestApp>
+    with WidgetsBindingObserver {
   final GameController _game = GameController();
+  final _ImmersiveNavigatorObserver _immersiveObserver =
+      _ImmersiveNavigatorObserver();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    OrientationService.immersive();
+    // If Android exposes the nav bar (either through a swipe or when
+    // the IME opens in landscape), immediately drop back to sticky
+    // immersive. This is what keeps the nav bar from adding to
+    // `viewPadding.bottom` and stealing height from the WebView.
+    SystemChrome.setSystemUIChangeCallback((bool systemOverlaysAreVisible) async {
+      if (systemOverlaysAreVisible) {
+        await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      }
+    });
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _game.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Android drops immersive when a permission dialog / IME steals the
+    // frame; re-request on every resume so the top HUD and nav bar
+    // stay hidden across the whole app.
+    if (state == AppLifecycleState.resumed) {
+      OrientationService.immersive();
+    }
   }
 
   @override
@@ -113,6 +143,7 @@ class _WinterTreasureQuestAppState extends State<WinterTreasureQuestApp> {
     return MaterialApp(
       title: 'Winter Treasure Quest',
       debugShowCheckedModeBanner: false,
+      navigatorObservers: <NavigatorObserver>[_immersiveObserver],
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -140,6 +171,26 @@ class _WinterTreasureQuestAppState extends State<WinterTreasureQuestApp> {
       ),
     );
   }
+}
+
+/// Re-asserts immersive mode after every route push / pop so intermediate
+/// screens can't leave the status bar or nav bar visible.
+class _ImmersiveNavigatorObserver extends NavigatorObserver {
+  void _reapply() => OrientationService.immersive();
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _reapply();
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _reapply();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      _reapply();
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _reapply();
 }
 
 /// Inherited access to the single [GameController] instance.

@@ -89,6 +89,10 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // WindowInsetsCompat / WindowCompat — used in MainActivity to strip
+    // system-bar insets so the WebView never resizes when Android shows
+    // the nav bar together with the IME in landscape.
+    implementation("androidx.core:core-ktx:1.13.1")
 }
 
 flutter {

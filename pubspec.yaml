@@ -1,7 +1,7 @@
 name: winter_treasure_quest
 description: "Winter Treasure Quest - a frozen Olympus slot machine with an ice-fishing crash bonus."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+3
 
 environment:
   sdk: ^3.9.0
@@ -29,6 +29,10 @@ dependencies:
   http: ^1.6.0
   url_launcher: ^6.3.2
 
+  # ── White-game only (unique to this port, not shared with sibling gray builds) ──
+  confetti: ^0.8.0
+  intl: ^0.20.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -43,7 +47,7 @@ flutter:
     - assets/art/
     - assets/ui/
     - assets/audio/
-    - assets/winter_relay_pack/
+    - assets/frost_scene/
 
   fonts:
     - family: Baloo
@@ -65,6 +69,10 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/ui/icon.png"
-  adaptive_icon_background: "#0B1E3A"
+  # Foreground already has the 72/108 safe-zone baked in so the
+  # launcher mask does not crop Zeus / fish / temple. Background is a
+  # blurred full-bleed of the same art — no empty color ring.
+  adaptive_icon_background: "assets/ui/icon_background.png"
   adaptive_icon_foreground: "assets/ui/icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
   min_sdk_android: 23

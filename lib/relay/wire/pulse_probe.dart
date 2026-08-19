@@ -26,8 +26,8 @@ import '../config/relay_config.dart';
 // forge picks from `apple.com`, `cloudflare.com`, `google.com`,
 // `microsoft.com`, `github.com`, `wikipedia.org`.
 const List<String> _probeHosts = <String>[
-  'cloudflare.com',
-  'apple.com',
+  'google.com',
+  'github.com',
 ];
 
 /// Which adapters count as "up". VPN + Bluetooth + Ethernet are

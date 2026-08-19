@@ -9,7 +9,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../config/relay_config.dart';
-import '../wire/alert_channel.dart';
+import '../../notifications/push_bridge.dart';
 import '../wire/beacon_keystore.dart';
 import '../wire/device_signature.dart';
 import '../wire/pulse_probe.dart';
@@ -30,10 +30,9 @@ import 'offline_stage.dart';
 //   • native file chooser via MethodChannel (no file_picker dep)
 //   • JS behaviours composed by `WebScripts.installAll`
 //
-// NOTE: There is NO client-side classification of the partner
-// site (no deposit/cashier/register/login regex, no funnel event
-// emission). Any funnel needed by the business must live server
-// side; the client is a dumb shell.
+// NOTE: The client performs no URL/content classification of the
+// hosted page. Any behavioural analytics required by the business
+// live server-side; this widget is intentionally a passive shell.
 // ============================================================
 
 class PortalStage extends StatefulWidget {
@@ -61,6 +60,7 @@ class _PortalStageState extends State<PortalStage>
   int _retryCounter = 0;
   Timer? _dropDebounce;
   StreamSubscription<List<ConnectivityResult>>? _connSub;
+  double _lastImeCss = -1;
 
   // [FORGE] Rotate the MethodChannel name per project. Keep in
   // sync with MainActivity.kt → `channelName`.
@@ -102,23 +102,32 @@ class _PortalStageState extends State<PortalStage>
   }
 
   void _enterImmersive() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: const <SystemUiOverlay>[SystemUiOverlay.bottom],
-    );
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-      systemNavigationBarContrastEnforced: false,
-    ));
+    // Whole-app immersive is owned by `_ImmersiveNavigatorObserver` +
+    // the root `WidgetsBindingObserver` in main.dart. We still re-apply
+    // here on resume because Android occasionally drops the mode when
+    // the WebView creates a native surface.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _enterImmersive();
+  }
+
+  @override
+  void didChangeMetrics() {
+    // IME animation publishes a new inset every frame. Push it into
+    // the page WITHOUT resizing the WebView — resizing a PlatformView
+    // is what made the keyboard feel laggy.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncIme());
+  }
+
+  void _syncIme() {
+    if (!mounted) return;
+    final double ime = MediaQuery.viewInsetsOf(context).bottom;
+    if ((ime - _lastImeCss).abs() < 0.5) return;
+    _lastImeCss = ime;
+    unawaited(WebScripts.syncImeInset(_web, ime));
   }
 
   void _buildController() {
@@ -134,7 +143,10 @@ class _PortalStageState extends State<PortalStage>
         onPageFinished: (_) {
           if (mounted) setState(() => _spinner = false);
           _retryCounter = 0;
-          WebScripts.installAll(_web);
+          _lastImeCss = -1;
+          WebScripts.installAll(_web).then((_) {
+            if (mounted) _syncIme();
+          });
         },
         onWebResourceError: _onError,
         onNavigationRequest: _onNavigate,
@@ -277,10 +289,8 @@ class _PortalStageState extends State<PortalStage>
     _dropDebounce?.cancel();
     _connSub?.cancel();
     widget.alerts.onIncomingUrl = null;
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
+    // Do NOT restore system bars here — immersive is app-wide policy
+    // and is owned by the root navigator observer.
     super.dispose();
   }
 
@@ -296,12 +306,24 @@ class _PortalStageState extends State<PortalStage>
       },
       child: Scaffold(
         backgroundColor: Colors.black,
+        // Keyboard overlap is handled in JS (`WebScripts.syncImeInset`)
+        // so the native WebView never changes size. Resizing a
+        // PlatformView every IME-animation frame is what made the
+        // previous AnimatedPadding approach stutter.
         resizeToAvoidBottomInset: false,
         body: Stack(
           fit: StackFit.expand,
           children: <Widget>[
             Padding(
-              padding: MediaQuery.viewPaddingOf(context),
+              // Cutout / notch only. Bottom is always 0 — the IME
+              // overlays the WebView, and the focused field is lifted
+              // via JS. Nav-bar insets are already stripped natively
+              // in MainActivity so they cannot create a safe area.
+              padding: EdgeInsets.only(
+                top: MediaQuery.viewPaddingOf(context).top,
+                left: MediaQuery.viewPaddingOf(context).left,
+                right: MediaQuery.viewPaddingOf(context).right,
+              ),
               child: WebViewWidget(controller: _web),
             ),
             if (_spinner && !landscape)

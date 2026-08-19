@@ -75,6 +75,7 @@ class DeviceSignature {
   // ─────────────────────────────────────────────────────────
   // Android UA assembly
   // ─────────────────────────────────────────────────────────
+  // GAME THEME CATEGORY: crash (no appid/appname suffix)
   static String _assembleAndroid({
     required String release,
     required String brand,

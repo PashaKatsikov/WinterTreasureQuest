@@ -272,7 +272,23 @@ void _writeVeiledBytes(Mutation m, {required bool dryRun}) {
     // JS bodies stay empty in the template shipment; a per-project
     // JS variant pack lands here in a future mint iteration.
     '_jsSafeAreaScript': '',
-    '_jsKeyboardScript': '',
+    '_jsKeyboardScript':
+        '(function(w,d){if(w.wtqFrostLift)return;w.wtqFrostLift=1;w.wtqFrostPad=0;'
+        'function active(){var n=d.activeElement;if(!n)return null;var t=n.tagName;'
+        'if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT"||n.isContentEditable)return n;return null;}'
+        'function owner(n){var p=n.parentElement;while(p&&p!==d.body){var s=w.getComputedStyle(p);'
+        'var oy=s.overflowY;if((oy==="auto"||oy==="scroll"||oy==="overlay")&&p.scrollHeight>p.clientHeight+4)return p;'
+        'p=p.parentElement;}return w;}'
+        'w.wtqFrostGo=function(pad){if(typeof pad==="number")w.wtqFrostPad=pad;var el=active();if(!el)return;'
+        'var layout=w.innerHeight||0;var vv=w.visualViewport;var vis;'
+        'if(vv&&layout-vv.height>24){vis=vv.height;}else{vis=layout-(w.wtqFrostPad||0);}'
+        'if(vis<80)vis=layout;var gap=10;var r=el.getBoundingClientRect();'
+        'var topOff=vv?vv.offsetTop:0;var visTop=topOff+gap;var visBot=topOff+vis-gap;var dy=0;'
+        'if(r.height>vis-2*gap){dy=r.top-visTop;}else if(r.bottom>visBot){dy=r.bottom-visBot;}'
+        'else if(r.top<visTop){dy=r.top-visTop;}if(dy*dy<1)return;'
+        'var before=r.top;w.scrollBy(0,dy);r=el.getBoundingClientRect();var leftover=dy-(before-r.top);'
+        'if(leftover*leftover>1){var o=owner(el);if(o!==w)o.scrollTop+=leftover;}};'
+        'd.addEventListener("focusin",function(){w.wtqFrostGo();},true);})(window,document);',
     '_jsAutoplayScript': '',
   };
 
@@ -453,7 +469,7 @@ void _writeBeaconKeystore(Mutation m, {required bool dryRun}) {
 }
 
 void _writeAlertChannel(Mutation m, {required bool dryRun}) {
-  const String path = 'lib/relay/wire/alert_channel.dart';
+  const String path = 'lib/notifications/push_bridge.dart';
   final File file = File(path);
   if (!file.existsSync()) _bail('missing $path');
   String src = file.readAsStringSync();

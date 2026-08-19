@@ -1,3 +1,8 @@
+import 'package:intl/intl.dart';
+
+final NumberFormat _exactFormat = NumberFormat.decimalPattern('en_US');
+final NumberFormat _compactFormat = NumberFormat.compact(locale: 'en_US');
+
 /// Compact, English-only number formatting used across the HUD.
 String formatCoins(num value) {
   final v = value.abs();
@@ -14,7 +19,14 @@ String formatCoins(num value) {
 }
 
 /// Full grouped value, used where the exact amount matters (balance, paytable).
-String formatExact(num value) => _grouped(value.round());
+///
+/// Backed by `package:intl` NumberFormat so grouping matches the platform
+/// convention rather than a hand-rolled buffer.
+String formatExact(num value) => _exactFormat.format(value.round());
+
+/// Compact 1.2M / 3.4B style formatting for HUD-only surfaces where the
+/// exact value does not matter.
+String formatCompact(num value) => _compactFormat.format(value);
 
 String formatMultiplier(double value) {
   if (value >= 100) return '${value.toStringAsFixed(1)}x';

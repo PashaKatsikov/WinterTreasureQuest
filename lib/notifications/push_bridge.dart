@@ -6,8 +6,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'beacon_keystore.dart';
-import 'relay_agent.dart';
+import '../relay/wire/beacon_keystore.dart';
+import '../relay/wire/relay_agent.dart';
 
 // ============================================================
 // ALERT CHANNEL — Firebase Messaging + local notifications
@@ -73,7 +73,7 @@ class AlertChannel {
       FirebaseMessaging.onMessageOpenedApp.listen(_onWarmTap);
 
       final RemoteMessage? initial = await _messaging!.getInitialMessage();
-      if (initial != null) _onColdTap(initial);
+      if (initial != null) await _onColdTap(initial);
 
       _ready = true;
     } catch (_) {
@@ -179,10 +179,13 @@ class AlertChannel {
     );
   }
 
-  void _onColdTap(RemoteMessage message) {
+  Future<void> _onColdTap(RemoteMessage message) async {
     final String? url = message.data['url'] as String?;
     if (url != null && url.isNotEmpty) {
-      _keystore.stashPendingUrl(url);
+      // Must be awaited — the coordinator reads the pending URL
+      // immediately after `boot()` returns, so an un-awaited stash
+      // would race the read and leak the URL into the NEXT launch.
+      await _keystore.stashPendingUrl(url);
     }
   }
 

@@ -4,7 +4,7 @@
 // A cold-boot push tap on Android delivers the URL through the
 // launch intent, which Firebase Messaging surfaces via
 // `getInitialMessage()`. `AlertChannel` writes it into the
-// keystore's pending slot. This class is a thin one-shot reader
+// keystore's pending entry. This class is a thin one-shot reader
 // so the coordinator has a single entry point for cold-launch
 // URLs, symmetric with the returning-launch code path.
 // ============================================================

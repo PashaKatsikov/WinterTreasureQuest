@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-18T20:34:29.463136",
+  "generatedAt": "2026-08-19T16:53:57.841986",
   "displayName": "Winter Treasure Quest",
   "applicationId": "com.wintertreasurequest.treasurequestgame",
   "packageSlug": "winter_treasure_quest",
@@ -11,15 +11,15 @@
   "keyPrefix": "wq7_",
   "channelId": "wtq_updates",
   "timings": {
-    "permissionSnoozeSeconds": 313200,
-    "organicRescueDelay": 9,
-    "verdictTimeoutSeconds": 15,
-    "firstInstallAwaitSeconds": 32,
-    "returningInstallAwaitSeconds": 7,
-    "deepLinkAwaitSeconds": 5,
-    "reachProbeTimeoutSeconds": 7,
-    "reachDropDebounceMs": 940,
-    "redirectLoopRetries": 3,
-    "cachedUrlLifetimeSeconds": 604800
+    "permissionSnoozeSeconds": 415800,
+    "organicRescueDelay": 11,
+    "verdictTimeoutSeconds": 14,
+    "firstInstallAwaitSeconds": 26,
+    "returningInstallAwaitSeconds": 5,
+    "deepLinkAwaitSeconds": 7,
+    "reachProbeTimeoutSeconds": 5,
+    "reachDropDebounceMs": 1080,
+    "redirectLoopRetries": 4,
+    "cachedUrlLifetimeSeconds": 745200
   }
 }

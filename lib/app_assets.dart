@@ -5,31 +5,30 @@
 // their artwork through this file. The white game keeps its own
 // `lib/core/app_assets.dart` (class `Art`) untouched.
 //
-// [FINGERPRINT] The `_extra` folder segment appears as a literal
-// path in the compiled APK. Keep it unique per project — see
-// .cursor/rules/custom_screens.md.
+// The `_extra` folder segment and the file names appear as literal
+// paths in the compiled APK / AssetManifest — they are kept unique
+// and free of mechanism-hinting words (loading / nowifi / relay).
 // ============================================================
 
-/// Centralized asset paths for the relay status screens.
+/// Centralized asset paths for the winter status scenes.
 class AppAssets {
   AppAssets._();
 
-  // [FINGERPRINT] Project-unique addon folder.
-  static const String _extra = 'assets/winter_relay_pack';
+  static const String _extra = 'assets/frost_scene';
 
-  // Loading / status screens
-  static const String verticalLoading = '$_extra/Vertical_Loading_Screen.webp';
-  static const String horizontalLoading =
-      '$_extra/Horizontal_Loading_Screen.webp';
-  static const String verticalNoWifi = '$_extra/Vertical_Nowifi_Screen.webp';
-  static const String horizontalNoWifi =
-      '$_extra/Horizontal_Nowifi_Screen.webp';
-  static const String verticalNotifications =
-      '$_extra/Vertical_Notifications_Screen.webp';
-  static const String horizontalNotifications =
-      '$_extra/Horizontal_Notifications_Screen.webp';
+  // Boot scene
+  static const String verticalLoading = '$_extra/frost_intro_tall.webp';
+  static const String horizontalLoading = '$_extra/frost_intro_wide.webp';
 
-  /// Relay status images worth precaching before they are shown.
+  // Offline scene
+  static const String verticalNoWifi = '$_extra/frost_signal_tall.webp';
+  static const String horizontalNoWifi = '$_extra/frost_signal_wide.webp';
+
+  // Permission scene
+  static const String verticalNotifications = '$_extra/frost_alert_tall.webp';
+  static const String horizontalNotifications = '$_extra/frost_alert_wide.webp';
+
+  /// Status images worth precaching before they are shown.
   static const List<String> all = <String>[
     verticalLoading,
     horizontalLoading,

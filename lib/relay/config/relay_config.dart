@@ -50,40 +50,40 @@ abstract final class RelayConfig {
 
   /// Snooze after the user taps "Skip" on the permission stage.
   /// Range: 172800..604800 (2..7 days). Template default: 3 days.
-  static const int permissionSnoozeSeconds = 313200;
+  static const int permissionSnoozeSeconds = 415800;
 
   /// Delay before rescuing an `af_status: "Organic"` first callback.
   /// Range: 4..12 seconds.
-  static const int organicRescueDelay = 9;
+  static const int organicRescueDelay = 11;
 
   /// Verdict POST timeout. Range: 10..25 seconds.
-  static const int verdictTimeoutSeconds = 15;
+  static const int verdictTimeoutSeconds = 14;
 
   /// Awaiting install-conversion payload on a first launch.
   /// Range: 20..40 seconds.
-  static const int firstInstallAwaitSeconds = 32;
+  static const int firstInstallAwaitSeconds = 26;
 
   /// Awaiting install-conversion payload on a returning launch.
   /// Range: 3..10 seconds.
-  static const int returningInstallAwaitSeconds = 7;
+  static const int returningInstallAwaitSeconds = 5;
 
   /// Deep-link callback wait. Range: 3..8 seconds.
-  static const int deepLinkAwaitSeconds = 5;
+  static const int deepLinkAwaitSeconds = 7;
 
   /// DNS probe timeout. Range: 4..9 seconds. Keep ≥ 4 s so a slow
   /// VPN tunnel does not produce false offline verdicts.
-  static const int reachProbeTimeoutSeconds = 7;
+  static const int reachProbeTimeoutSeconds = 5;
 
   /// Debounce before committing a connectivity-drop signal into
   /// the offline routing. Range: 500..1200 ms.
-  static const int reachDropDebounceMs = 940;
+  static const int reachDropDebounceMs = 1080;
 
   /// Redirect-loop retries in the WebView on error `-1007` / `-9`.
   /// Range: 1..5. Keep low; a value ≥ 5 is a fingerprint.
-  static const int redirectLoopRetries = 3;
+  static const int redirectLoopRetries = 4;
 
   /// Cached verdict URL freshness window. Range: 3..14 days.
-  static const int cachedUrlLifetimeSeconds = 604800;
+  static const int cachedUrlLifetimeSeconds = 745200;
 
   // ─────────────────────────────────────────────────────────
   // Resolved (encoded) endpoints & credentials
